@@ -4,7 +4,7 @@
 
 - **Frontend Core:** Vite + React + TypeScript
 - **State & Data Fetching:** Redux Toolkit + RTK Query + Axios (кастомный `axiosBaseQuery`, префикс `/api`)
-- **Backend & DB:** Java 21 + Spring Boot (`back-java`) + PostgreSQL 17 + Flyway (`V01`..`V08`)
+- **Backend & DB:** Java 21 + Spring Boot (`back-java`) + PostgreSQL 17 + Flyway (`V01`..`V09`)
 - **Routing:** React Router v6 (`createBrowserRouter` в `src/routes/router.tsx`). Состояние активных вкладок и выбранных разделов в подсистемах сохраняется в URL query-параметрах (`?tab=...`, `?sectionId=...`) через `useSearchParams` (устойчиво к обновлению страницы `F5`).
 - **Импорт и экспорт документов:** `xlsx` (SheetJS) для выгрузки отчетов/протоколов в Excel (`.xlsx`) и парсинга вопросов тестов из `.xlsx`/`.xls`/`.csv` (с автоопределением кодировок `UTF-8` и `Windows-1251`); `jspdf` + `jspdf-autotable` (с локальным шрифтом `public/fonts/DejaVuSans.ttf`) для генерации PDF-отчетов и справок.
 - **Сборка и деплой (Docker & Nginx):**
@@ -29,7 +29,7 @@
   - `src/App.tsx`: инициализация сессии при загрузке/F5 (`isInitializing`) и проактивное фоновое обновление токена за 60 секунд до истечения `exp` из JWT и при возврате на вкладку (`visibilitychange`).
 - **Инициализация Axios и очистка кэша RTK Query при смене пользователя (`src/app/store.ts`):**
   - Привязка Redux Store к перехватчику запросов выполняется непосредственно при создании стора через `injectStoreToAxios(store)` в `src/app/store.ts`.
-  - Для очистки данных предыдущей сессии без сброса самого стора и без перезагрузки страницы (`F5`) используется `authResetListener` (`createListenerMiddleware`), который по событиям `logOut` и `authApi.endpoints.login.matchFulfilled` сбрасывает кэши всех прикладных API-слайсов (`adminAuthApi`, `directoriesApi`, `tasksApi`, `reportsApi`, `bookingsApi`, `testingApi`, `dashboardApi`) через `util.resetApiState()`.
+  - Для очистки данных предыдущей сессии без сброса самого стора и без перезагрузки страницы (`F5`) используется `authResetListener` (`createListenerMiddleware`), который по событиям `logOut` и `authApi.endpoints.login.matchFulfilled` сбрасывает кэши всех прикладных API-слайсов (`adminAuthApi`, `directoriesApi`, `tasksApi`, `reportsApi`, `bookingsApi`, `testingApi`, `dashboardApi`, `journalsApi`) через `util.resetApiState()`.
   - Для `getTestSections` в `testingApi.ts` дополнительно задано `keepUnusedDataFor: 0`, чтобы скрытые администратором разделы тестирования не задерживались в памяти при переключении учётных записей.
 - **Шифрование персональных данных в БД (`back-java`):**
   - `EncryptedStringConverter` (`ru.ponyashov.employee_achievements.security.crypto`): JPA `AttributeConverter` с алгоритмом **AES-256-GCM** (случайный 12-байтовый IV на каждое сохранение, префикс `ENC:v1:` + Base64, ключ из `PROFILE_ENCRYPTION_KEY` с фолбэком на `JWT_ACCESS_SECRET`). Поддерживает обратную совместимость при чтении старых открытых строк.
@@ -125,13 +125,32 @@
     - **«⚙️ Редактирование тестов»** (`TestEditorTab.tsx`, типы в `types/testEditor.types.ts`, подкомпоненты `editor/TestSettingsForm.tsx` и `editor/TestQuestionCard.tsx`): настройка лимита вопросов, проходного балла (`%`), таймера, обучающего режима, скрытия теста, конструктор вопросов с символьными кодами, **копирование выбранного теста** (`handleCopyTest` — открытие формы создания с предзаполненными параметрами и вопросами без `id`) и массовый импорт вопросов из `.xlsx`/`.xls`/`.csv` (`importTestQuestions.ts` с шаблоном и автоопределением `UTF-8`/`Windows-1251`).
     - **«📊 Контроль тестирования»** (`TestControlTab.tsx` + `control/TestControlSidebar.tsx`, `TestQuestionStatsCard.tsx`, `TestEmployeesTableCard.tsx`, `TestEmployeeAttemptsCard.tsx`): зафиксированный слева список тестов, общая сводка и две вкладки снизу — **«👥 Сотрудники, проходившие тест»** (двухпанельная раскладка `25%` список сотрудников / `75%` попытки; в карточке попыток `testing-attempts-card-root` таблица детализации ответов `.testing-protocol-details-section` / `.testing-protocol-answers-scroll` растягивается на всю свободную высоту рабочей области; детализация ответов с кодами, открытие повторной попытки, удаление ошибочных/тестовых попыток из журнала через `deleteTestAttempt`, выгрузка протокола в `.xlsx` и официальной справки в `.pdf` через `exportTestingFiles.ts`) и **«📈 Статистика ответов по вопросам»**.
 
+### 4.8. Ведение журналов (`src/features/journals/` + `journals.css`)
+
+- **База данных и архитектура бэкенда (`back-java`):**
+  - Миграция Flyway `V09__create_journals_subsystem.sql`: таблицы `t_journals` (`code`, `title`, `description`, `requires_approval`, `is_active`, `fields_schema_json`) и `t_journal_records` (`journal_id`, `record_date`, `author_profile_id`, `data_json`, `is_approved`, `approvers_json` — JSON-массив согласовавших руководителей с датами). Предустановлен шаблон журнала командировок `business-trip`.
+  - Компоненты бэкенда:
+    - `JournalMapper`: сериализация/десериализация JSON-метаданных, данных записей и списка согласовавших (`ApproverInfoDto`), маппинг `Entity <-> DTO` с расчётом клиентских флагов прав `canEdit`, `canDelete`, `canApprove`.
+    - `JournalRecordValidator`: серверная валидация полей записи по метаданным журнала (`required`, `minLength`, `maxLength`, `pattern`, `min`, `max`).
+    - `JournalAccessHelper`, `JournalMetaService`, `JournalRecordService` и контроллер `JournalController` (`/journals`, декларативная защита через `@PreAuthorize("hasAnyRole(...)")`):
+      - Просмотр и создание записей: `USER`, `SERVICE`, `SUPERVISOR`, `DEPARTMENT_ALL`, `ADMIN`.
+      - Конструктор метаданных журналов: `SERVICE`, `ADMIN`.
+      - Согласование записей (`POST /journals/records/{recordId}/approve`): `DEPARTMENT_ALL`, `SUPERVISOR`, `ADMIN` (при `requiresApproval = true`, с добавлением текущего руководителя в список `approvers_json`).
+      - Редактирование и удаление записи: несогласованную запись (`isApproved = false`) меняет/удаляет только автор или `ADMIN`; после согласования (`isApproved = true`) изменять или удалять запись могут только пользователи с правом согласования (`DEPARTMENT_ALL`, `SUPERVISOR`, `ADMIN`).
+- **Фронтенд (`JournalsPage.tsx`, маршрут `/journals`, навигация через `?tab=records|settings&journalId=...`):**
+  - **API и хуки:** `journalsApi.ts` (`keepUnusedDataFor: 0` для мгновенного обновления прав при смене учётной записи), `useResolvedSelectOptions.ts` (автозагрузка списков для полей типа `select` как из констант метаданных, так и по указанному эндпоинту справочника с `valueField`/`labelField`), утилиты `validateJournalRecord.ts` и `exportJournalToExcel.ts`.
+  - **Уровень 1 (Витрина журналов — `JournalListFeed.tsx`):** карточки доступных журналов с типом (`code`), описанием, индикатором необходимости согласования и количеством полей.
+  - **Уровень 2 (Записи выбранного журнала — `JournalRecordsView.tsx`):** кнопка возврата «⬅ К списку журналов», фильтр за период (`С` — `По`), настройка видимых колонок (`ErpColumnSelector` с сохранением в `localStorage`), выгрузка в `.xlsx` через модальное окно `JournalExportModal.tsx` (выбор произвольного интервала дат и колонок для экспорта), пагинация (`ErpPagination` + выбор размера страницы), таблица с «зеброй» строк/колонок и отступами ячеек, отображение списка согласовавших (`journals-approver-chip`) и единые кнопки действий (`✔️` Согласовать, `✏️` Редактировать, `🗑️` Удалить).
+  - **Динамическая форма записи (`JournalRecordModal.tsx` + `components/editors/`):** рендеринг полей по метаданным через диспетчер `JournalFieldEditorRenderer.tsx` (`JournalTextEditor`, `JournalNumberEditor`, `JournalDateEditor`, `JournalTimeEditor`, `JournalCheckboxEditor`, `JournalSelectEditor`).
+  - **Конструктор настроек журналов (`JournalSettingsTab.tsx`, вкладка «⚙️ Настройки журналов»):** создание и редактирование типов журналов (`NRD`, `business-trip` и др.), настройка обязательности согласования, конструктор полей с выбором типа данных (`string`, `number`, `date`, `time`, `boolean`), компонента ввода (`text`, `textarea`, `number`, `date`, `time`, `checkbox`, `select`), правил валидации и источника списка для `select` (константный массив или API-справочник).
+
 ---
 
 ## 5. Структура файлов проекта (`src/`)
 
 - `api/`: `axios.ts`, `baseQuery.ts`
-- `app/`: `store.ts` (подключены `testingApi`, `dashboardApi`, `authResetListener` и `injectStoreToAxios`)
-
+- `app/`: `store.ts` (подключены `testingApi`, `dashboardApi`, `journalsApi`, `authResetListener` и `injectStoreToAxios`)
+- `features/journals/`: `journalsApi.ts`, `journals.css`, `hooks/useResolvedSelectOptions.ts`, `utils/` (`exportJournalToExcel.ts`, `validateJournalRecord.ts`), `components/` (`JournalsPage.tsx`, `JournalListFeed.tsx`, `JournalRecordsView.tsx`, `JournalRecordModal.tsx`, `JournalExportModal.tsx`, `JournalSettingsTab.tsx`, `editors/`: `JournalFieldEditorRenderer.tsx`, `JournalTextEditor.tsx`, `JournalNumberEditor.tsx`, `JournalDateEditor.tsx`, `JournalTimeEditor.tsx`, `JournalCheckboxEditor.tsx`, `JournalSelectEditor.tsx`)
 - `components/layout/`: `ErpHeader.tsx`, `ErpFooter.tsx`, `MyProfileEditModal.tsx`, `layout.css`
 - `components/ui/`: `ErpCommandBar.tsx`, `ErpFormButtons.tsx`, `ErpCombobox.tsx`, `ErpErrorBanner.tsx`, `ErpPagination.tsx`, `ErpColumnSelector.tsx`, `ui.css`
 - `features/achievements/`: `AchievementsPage.tsx` (объединённый раздел «✅ Задачи сотрудников» с вкладками Задачи, Отчетность, Услуги, Компоненты)
