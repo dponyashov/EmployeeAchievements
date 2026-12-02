@@ -27,6 +27,9 @@ const normalizeGridCells = (
 };
 
 export const ErpDashboard: React.FC = () => {
+  const appTitle = import.meta.env.VITE_APP_TITLE;
+  document.title = `${appTitle}`;
+
   const navigate = useNavigate();
   const userRoles = useAppSelector((state) => state.auth.user?.roles || []);
 

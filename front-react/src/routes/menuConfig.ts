@@ -92,4 +92,18 @@ export const erpMenuItems: ErpMenuItem[] = [
     tileId: 'admin',
     tileComponent: AdminTile,
   },
+  {
+    path: '/journals',
+    title: 'Ведение журналов',
+    icon: '📒',
+    allowedRoles: [
+      'ROLE_USER',
+      'ROLE_SERVICE',
+      'ROLE_SUPERVISOR',
+      'ROLE_DEPARTMENT_ALL',
+      'ROLE_ADMIN',
+    ],
+    tileId: 'journals',
+    tileDescription: 'Регистрация и согласование записей в настраиваемых журналах',
+  },
 ];

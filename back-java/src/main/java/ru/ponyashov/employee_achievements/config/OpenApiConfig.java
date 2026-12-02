@@ -76,6 +76,14 @@ public class OpenApiConfig {
     }
 
     @Bean
+    public GroupedOpenApi journalApi() {
+        return GroupedOpenApi.builder()
+                .group("Журналы")
+                .packagesToScan("ru.ponyashov.employee_achievements.controller.journal") // Или фильтр по пакетам
+                .build();
+    }
+
+    @Bean
     public GroupedOpenApi openApi() {
         return GroupedOpenApi.builder()
                 .group("Все данные")

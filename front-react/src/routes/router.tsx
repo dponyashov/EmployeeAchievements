@@ -10,6 +10,7 @@ import { BookingsPage } from '../features/bookings/components/BookingsPage';
 import { EmployeesPage } from '../features/directories/components/profile/EmployeesPage';
 import { TestingPage } from '../features/testing/components/TestingPage';
 import { AchievementsPage } from '../features/achievements/AchievementsPage';
+import { JournalsPage } from '../features/journals/components/JournalsPage';
 
 export const erpRouter = createBrowserRouter([
   {
@@ -103,6 +104,22 @@ export const erpRouter = createBrowserRouter([
                 ]}
               >
                 <TestingPage />
+              </RoleGuard>
+            ),
+          },
+          {
+            path: 'journals',
+            element: (
+              <RoleGuard
+                allowedRoles={[
+                  'ROLE_USER',
+                  'ROLE_SERVICE',
+                  'ROLE_SUPERVISOR',
+                  'ROLE_DEPARTMENT_ALL',
+                  'ROLE_ADMIN',
+                ]}
+              >
+                <JournalsPage />
               </RoleGuard>
             ),
           },

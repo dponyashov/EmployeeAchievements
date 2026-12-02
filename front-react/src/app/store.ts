@@ -10,6 +10,7 @@ import { bookingsApi } from '../features/bookings/bookingsApi';
 import { testingApi } from '../features/testing/testingApi';
 import { injectStoreToAxios } from '../api/axios';
 import { dashboardApi } from '../features/dashboard/dashboardApi';
+import { journalsApi } from '../features/journals/journalsApi';
 
 const authResetListener = createListenerMiddleware();
 
@@ -37,6 +38,7 @@ export const store = configureStore({
     [bookingsApi.reducerPath]: bookingsApi.reducer,
     [testingApi.reducerPath]: testingApi.reducer,
     [dashboardApi.reducerPath]: dashboardApi.reducer,
+    [journalsApi.reducerPath]: journalsApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware()
@@ -50,6 +52,7 @@ export const store = configureStore({
         bookingsApi.middleware,
         testingApi.middleware,
         dashboardApi.middleware,
+        journalsApi.middleware,
       ),
 });
 

@@ -42,6 +42,11 @@ public class PrefixConfig implements WebMvcConfigurer {
                         .and(HandlerTypePredicate.forAnnotation(RestController.class))
         );
 
+        configurer.addPathPrefix("/api/journals",
+                HandlerTypePredicate.forBasePackage("ru.ponyashov.employee_achievements.controller.journal")
+                        .and(HandlerTypePredicate.forAnnotation(RestController.class))
+        );
+
         configurer.addPathPrefix("/api",
                 HandlerTypePredicate.forBasePackage("ru.ponyashov.employee_achievements.controller")
                         .and(HandlerTypePredicate.forAnnotation(RestController.class))
