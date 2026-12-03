@@ -4,7 +4,7 @@
 
 - **Frontend Core:** Vite + React + TypeScript
 - **State & Data Fetching:** Redux Toolkit + RTK Query + Axios (кастомный `axiosBaseQuery`, префикс `/api`)
-- **Backend & DB:** Java 21 + Spring Boot (`back-java`) + PostgreSQL 17 + Flyway (`V01`..`V09`)
+- **Backend & DB:** Java 21 + Spring Boot (`back-java`) + PostgreSQL 17 + Flyway (`V01`..`V10`)
 - **Routing:** React Router v6 (`createBrowserRouter` в `src/routes/router.tsx`). Состояние активных вкладок и выбранных разделов в подсистемах сохраняется в URL query-параметрах (`?tab=...`, `?sectionId=...`) через `useSearchParams` (устойчиво к обновлению страницы `F5`).
 - **Импорт и экспорт документов:** `xlsx` (SheetJS) для выгрузки отчетов/протоколов в Excel (`.xlsx`) и парсинга вопросов тестов из `.xlsx`/`.xls`/`.csv` (с автоопределением кодировок `UTF-8` и `Windows-1251`); `jspdf` + `jspdf-autotable` (с локальным шрифтом `public/fonts/DejaVuSans.ttf`) для генерации PDF-отчетов и справок.
 - **Сборка и деплой (Docker & Nginx):**
@@ -144,6 +144,15 @@
   - **Динамическая форма записи (`JournalRecordModal.tsx` + `components/editors/`):** рендеринг полей по метаданным через диспетчер `JournalFieldEditorRenderer.tsx` (`JournalTextEditor`, `JournalNumberEditor`, `JournalDateEditor`, `JournalTimeEditor`, `JournalCheckboxEditor`, `JournalSelectEditor`).
   - **Конструктор настроек журналов (`JournalSettingsTab.tsx`, вкладка «⚙️ Настройки журналов»):** создание и редактирование типов журналов (`NRD`, `business-trip` и др.), настройка обязательности согласования, конструктор полей с выбором типа данных (`string`, `number`, `date`, `time`, `boolean`), компонента ввода (`text`, `textarea`, `number`, `date`, `time`, `checkbox`, `select`), правил валидации и источника списка для `select` (константный массив или API-справочник).
 
+  ### 4.9. Наш чат (`src/features/chat/`)
+
+- **Ролевая модель и БД (`back-java`):**
+  - Миграция Flyway `V10__add_role_chat.sql`: добавление роли `ROLE_CHAT` в `t_roles` через `INSERT ... SELECT ... WHERE NOT EXISTS`.
+- **Фронтенд (`ChatPage.tsx`, маршрут `/chat`):**
+  - Защищённый маршрут через `RoleGuard` (`allowedRoles: ['ROLE_CHAT', 'ROLE_ADMIN']`).
+  - Зарегистрирован в едином реестре `src/routes/menuConfig.ts` (`path: '/chat'`, `title: 'Наш чат'`, `icon: '💬'`, `tileId: 'chat'`), откуда автоматически формируется пункт левого меню и плитка на настраиваемом рабочем столе (`DefaultModuleTile`).
+  - Страница-заглушка `ChatPage.tsx` под интеграцию внешнего корпоративного мессенджера.
+
 ---
 
 ## 5. Структура файлов проекта (`src/`)
@@ -155,6 +164,7 @@
 - `components/ui/`: `ErpCommandBar.tsx`, `ErpFormButtons.tsx`, `ErpCombobox.tsx`, `ErpErrorBanner.tsx`, `ErpPagination.tsx`, `ErpColumnSelector.tsx`, `ui.css`
 - `features/achievements/`: `AchievementsPage.tsx` (объединённый раздел «✅ Задачи сотрудников» с вкладками Задачи, Отчетность, Услуги, Компоненты)
 - `features/admin/`: `adminAuthApi.ts`, `admin.css`, `components/` (`AdminUserManagement.tsx`, `AdminUserList.tsx`, `AdminPasswordReset.tsx`, `AdminRoleMatrix.tsx`)
+- `features/chat/`: `ChatPage.tsx` (страница-заглушка корпоративного чата, доступ по `ROLE_CHAT` / `ROLE_ADMIN`)
 - `features/auth/`: `authSlice.ts`, `authApi.ts`
 - `features/bookings/`: `bookingsApi.ts`, `bookings.css`, `components/` (`BookingsPage.tsx`, `BookingsTimelineView.tsx`, `BookingsJournalTable.tsx`, `BookingFormModal.tsx`, `RoomsDirectoryTab.tsx`)
 - `features/dashboard/`: `ErpDashboard.tsx`, `dashboardApi.ts`, `dashboardRegistry.ts`, `dashboard.css`, `components/` (`DashboardTileSlot.tsx`, `DashboardCellMenu.tsx`), `tiles/` (`AchievementsTile.tsx`, `AdminTile.tsx`, `BookingsTile.tsx`, `DefaultModuleTile.tsx`, `EmployeesTile.tsx`, `NewsTile.tsx`, `TestingTile.tsx`)

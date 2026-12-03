@@ -49,6 +49,7 @@ services:
         - VITE_BACK_URL=${BACK_URL}
         - VITE_APP_TITLE=${FRONT_TITLE}
         - VITE_NEWS_APP_URL=${NEWS_APP_URL}
+        - VITE_CHAT_HOST=${CHAT_HOST}
       context: ./front-react
     container_name: ea-front
     ports:

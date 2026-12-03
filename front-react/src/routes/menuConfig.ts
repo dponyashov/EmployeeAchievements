@@ -106,4 +106,12 @@ export const erpMenuItems: ErpMenuItem[] = [
     tileId: 'journals',
     tileDescription: 'Регистрация и согласование записей в настраиваемых журналах',
   },
+  {
+    path: '/chat',
+    title: 'Наш чат',
+    icon: '💬',
+    allowedRoles: ['ROLE_CHAT', 'ROLE_ADMIN'],
+    tileId: 'chat',
+    tileDescription: 'Корпоративный мессенджер для общения сотрудников',
+  },
 ];

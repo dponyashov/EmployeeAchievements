@@ -11,6 +11,7 @@ import { EmployeesPage } from '../features/directories/components/profile/Employ
 import { TestingPage } from '../features/testing/components/TestingPage';
 import { AchievementsPage } from '../features/achievements/AchievementsPage';
 import { JournalsPage } from '../features/journals/components/JournalsPage';
+import { ChatPage } from '../features/chat/ChatPage';
 
 export const erpRouter = createBrowserRouter([
   {
@@ -120,6 +121,14 @@ export const erpRouter = createBrowserRouter([
                 ]}
               >
                 <JournalsPage />
+              </RoleGuard>
+            ),
+          },
+          {
+            path: 'chat',
+            element: (
+              <RoleGuard allowedRoles={['ROLE_CHAT', 'ROLE_ADMIN']}>
+                <ChatPage />
               </RoleGuard>
             ),
           },
